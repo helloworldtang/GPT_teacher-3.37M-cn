@@ -41,7 +41,8 @@ _SYSTEMS: list[str] = ["考勤系统", "报销系统", "企业门户", "办公�
 _SUBJECTS: list[str] = ["我", "我们团队", "我们部门", "几位同事", "新来的同事"]
 
 # 紧急/影响面标记：程序化标签的判定依据，消息由这些标记拼装，标签永远可复算。
-_URGENT_MARKERS: list[str] = [
+# （正典单点：测试与文档引用这里，勿复制词表。）
+URGENT_MARKERS: list[str] = [
     "完全无法", "一直失败", "数据丢失", "已经好几天了", "彻底用不了", "反复报错",
     "急等着用", "影响交付", "耽误大事", "卡了整整一天",
 ]
@@ -146,15 +147,15 @@ def _make_message(rng: random.Random, intent: str, urgent: bool, wide: bool) -> 
     """
     subject = _pick(rng, _SUBJECTS)
     system = _pick(rng, _SYSTEMS)
-    if urgent and _INTENT_URGENT_EXTRA[intent]:
-        core = _pick(rng, _INTENT_URGENT_EXTRA[intent])
+    if urgent and intent in ("登录问题", "支付问题"):
+        extras = _INTENT_URGENT_EXTRA[intent]
+        core = _pick(rng, extras) if extras else _pick(rng, _INTENT_CORE[intent])
         if wide:
             subject = _pick(rng, _SCALE_MARKERS)
+        # 不变量：紧急消息必含至少一个 URGENT_MARKERS 标记（test_labels_match_construction_rule 依赖）。
+        core = f"{core}，{_pick(rng, URGENT_MARKERS)}"
     else:
         core = _pick(rng, _INTENT_CORE[intent])
-        urgent = False if intent in ("功能咨询", "投诉反馈") else urgent
-        if urgent and intent in ("登录问题", "支付问题"):
-            core = f"{core}，{_pick(rng, _URGENT_MARKERS)}"
     tail = _pick(rng, _TAILS)
     return f"{subject}在{system}上{core}，{tail}。"
 

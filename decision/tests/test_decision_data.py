@@ -39,7 +39,7 @@ def test_labels_match_construction_rule() -> None:
         assert isinstance(questions, dict)
         urgent_q = questions["urgent"]
         assert isinstance(urgent_q, dict)
-        has_marker = any(m in state for m in ["完全无法", "一直失败", "数据丢失", "已经好几天了"])
+        has_marker = any(m in state for m in ddata.URGENT_MARKERS)
         assert urgent_q["label"] == int(has_marker)
         n_urgent += int(urgent_q["label"] == 1)
     assert n_urgent > 0, "样例中应存在紧急样本"
