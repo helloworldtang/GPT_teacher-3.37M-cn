@@ -37,26 +37,48 @@ LABEL_SPACES: dict[str, dict[str, object]] = {
 # choice 选项到意图家族的映射（模板生成的锚点，同时也是标签本身）。
 _INTENT_OPTIONS: list[str] = ["登录问题", "支付问题", "功能咨询", "投诉反馈"]
 
-_SYSTEMS: list[str] = ["考勤系统", "报销系统", "企业门户", "办公客户端"]
-_SUBJECTS: list[str] = ["我", "我们团队", "我们部门", "几位同事"]
+_SYSTEMS: list[str] = ["考勤系统", "报销系统", "企业门户", "办公客户端", "项目管理系统", "审批中心"]
+_SUBJECTS: list[str] = ["我", "我们团队", "我们部门", "几位同事", "新来的同事"]
 
 # 紧急/影响面标记：程序化标签的判定依据，消息由这些标记拼装，标签永远可复算。
-_URGENT_MARKERS: list[str] = ["完全无法", "一直失败", "数据丢失", "已经好几天了"]
-_SCALE_MARKERS: list[str] = ["整个团队", "所有同事", "全部门"]
+_URGENT_MARKERS: list[str] = [
+    "完全无法", "一直失败", "数据丢失", "已经好几天了", "彻底用不了", "反复报错",
+    "急等着用", "影响交付", "耽误大事", "卡了整整一天",
+]
+_SCALE_MARKERS: list[str] = ["整个团队", "所有同事", "全部门", "全公司的人", "好几个项目组"]
 
 _INTENT_CORE: dict[str, list[str]] = {
-    "登录问题": ["登录不上账号", "登录时提示密码错误", "验证码一直收不到"],
-    "支付问题": ["报销单提交后一直没到账", "付款页面点不开", "发票信息填不了"],
-    "功能咨询": ["怎么设置自动提醒", "在哪里导出考勤记录", "有没有假勤统计功能"],
-    "投诉反馈": ["这个页面设计得太难用了", "要投诉客服响应太慢", "反馈一个体验问题"],
+    "登录问题": [
+        "登录不上账号", "登录时提示密码错误", "验证码一直收不到",
+        "账号被锁住了解不开", "扫码登录没反应", "改完密码还是登不进去",
+    ],
+    "支付问题": [
+        "报销单提交后一直没到账", "付款页面点不开", "发票信息填不了",
+        "付款的时候银行接口报错", "报销金额和发票对不上", "收款账户绑定失败",
+    ],
+    "功能咨询": [
+        "怎么设置自动提醒", "在哪里导出考勤记录", "有没有假勤统计功能",
+        "审批流程能不能加个抄送", "手机端能不能改头像", "日历同步怎么配置",
+    ],
+    "投诉反馈": [
+        "这个页面设计得太难用了", "要投诉客服响应太慢", "反馈一个体验问题",
+        "弹窗广告关不掉很影响使用", "搜索结果排序乱七八糟", "消息通知一天响个不停",
+    ],
 }
 _INTENT_URGENT_EXTRA: dict[str, list[str]] = {
-    "登录问题": ["完全无法登录", "登录一直失败"],
-    "支付问题": ["付款完全无法完成", "支付一直失败"],
+    "登录问题": ["完全无法登录", "登录一直失败", "谁都无法正常登录", "登录功能瘫痪了"],
+    "支付问题": ["付款完全无法完成", "支付一直失败", "付款功能彻底不能用", "支付通道全部报错"],
     "功能咨询": [],
     "投诉反馈": [],
 }
-_TAILS: list[str] = ["请帮忙看看", "麻烦尽快回复", "在线等", "谢谢"]
+_TAILS: list[str] = ["请帮忙看看", "麻烦尽快回复", "在线等", "谢谢", "辛苦处理一下", "拜托了"]
+
+# 训练时随机替换的问题问法（评测口径保持标准问法，教"问法不变性"）。
+_INSTRUCTION_VARIANTS: dict[str, list[str]] = {
+    "urgent": ["这条用户消息是否属于紧急问题？", "这条消息急不急？", "需要马上处理吗？"],
+    "intent": ["这条消息属于哪类问题？", "消息内容归类为哪一类？", "这个消息反映的是哪方面的事？"],
+    "priority": ["这条消息的处理优先级？", "该按什么优先级处理？", "处理的轻重缓急如何？"],
+}
 
 
 @dataclass(frozen=True)
@@ -156,6 +178,7 @@ def build_records(
     n_records: int,
     seed: int,
     start_id: int = 0,
+    vary_instruction: bool = False,
 ) -> list[dict[str, object]]:
     """确定性生成合成客服记录（含三道题与程序化标签）。
 
@@ -163,6 +186,7 @@ def build_records(
         n_records: 记录条数。
         seed: 随机种子（决定消息拼装与类别分布）。
         start_id: 记录 id 起始编号（保证不同切分间 id 唯一）。
+        vary_instruction: 是否随机化问题问法（仅训练切分启用；评测口径保持标准问法）。
 
     Returns:
         记录列表，每条含 state 与 urgent/intent/priority 三道题。
@@ -181,9 +205,12 @@ def build_records(
         for qid, space in LABEL_SPACES.items():
             options = space["options"]
             assert isinstance(options, list), "label_spaces 配置错误"
+            instruction = str(space["instruction"])
+            if vary_instruction:
+                instruction = _INSTRUCTION_VARIANTS[qid][rng.randrange(len(_INSTRUCTION_VARIANTS[qid]))]
             questions[qid] = {
                 "type": space["qtype"],
-                "instruction": space["instruction"],
+                "instruction": instruction,
                 "options": options,
                 "label": labels[qid],
             }
@@ -234,7 +261,7 @@ def make_splits(
     n_val = int(data_cfg["val_records"])
     n_cal = int(data_cfg["cal_records"])
     n_test = int(data_cfg.get("test_records", 0))
-    train = _dedup(build_records(n_train, seed=seed, start_id=0))
+    train = _dedup(build_records(n_train, seed=seed, start_id=0, vary_instruction=True))
     val = _dedup(build_records(n_val, seed=seed + 1, start_id=n_train))
     cal = _dedup(build_records(n_cal, seed=seed + 2, start_id=n_train + n_val))
     test = _dedup(build_records(n_test, seed=seed + 3, start_id=n_train + n_val + n_cal))
