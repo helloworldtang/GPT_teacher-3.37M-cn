@@ -52,6 +52,8 @@ train/checkpoints/
 distill/checkpoints*/
 distill/tokenizer.json
 distill/data/
+decision/checkpoints/
+decision/data/
 logs/
 *.log
 .env

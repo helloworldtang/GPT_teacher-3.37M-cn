@@ -64,6 +64,7 @@ GPT_teacher-3.37M-cn/
 ├── core/       ← 共享库（GPT 模型、分词器、推理引擎、可视化）
 ├── train/      ← 训练模块（数据、配置、checkpoint、Web Demo）→ [README](train/README.md)
 ├── distill/    ← 蒸馏模块（知识蒸馏训练与推理）→ [README](distill/README.md)
+├── decision/   ← 决策模型模块（三原语 + 指针头 + 温度校准）→ [README](decision/README.md)
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -72,7 +73,8 @@ GPT_teacher-3.37M-cn/
 |------|------|----------|
 | **train** | 3.37M 参数中文 GPT 的完整训练流程 | `uv run python train/run.py` |
 | **distill** | 用大模型做 teacher 的知识蒸馏实验 | `uv run python -m distill.train --kd --teacher Qwen/Qwen2.5-1.5B-Instruct` |
-| **core** | 共享代码：模型定义、分词器、推理引擎、评估、可视化 | 被上面两个模块引用 |
+| **decision** | 不生成文本的决策模型：noul/choice/score 三原语一次前向出校准概率 | `uv run python -m decision.train --config decision/config.yml` |
+| **core** | 共享代码：模型定义、分词器、推理引擎、评估、可视化 | 被上面几个模块引用 |
 
 ## 技术栈
 

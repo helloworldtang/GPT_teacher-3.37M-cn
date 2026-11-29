@@ -53,11 +53,11 @@ Repository = "https://github.com/helloworldtang/GPT_teacher-3.37M-cn"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["core*", "train*", "distill*"]
+include = ["core*", "train*", "distill*", "decision*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["core/tests"]
+testpaths = ["core/tests", "decision/tests"]
 
 [tool.ruff]
 line-length = 120
@@ -92,5 +92,10 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "core.tests.*"
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+module = "decision.tests.*"
 disallow_untyped_defs = false
 disallow_untyped_calls = false

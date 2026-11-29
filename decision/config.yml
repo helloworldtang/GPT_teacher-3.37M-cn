@@ -1,0 +1,48 @@
+data:
+  train_records: 480
+  val_records: 96
+  cal_records: 120
+  test_records: 60
+  seed: 42
+  train_path: decision/data/train.jsonl
+  val_path: decision/data/val.jsonl
+  cal_path: decision/data/cal.jsonl
+  test_path: decision/data/test.jsonl
+label_spaces:
+  urgent:
+    qtype: noul
+    instruction: 这条用户消息是否属于紧急问题？
+    options: ["否：不是紧急问题", "是：属于紧急问题"]
+  intent:
+    qtype: choice
+    instruction: 这条消息属于哪类问题？
+    options: ["登录问题", "支付问题", "功能咨询", "投诉反馈"]
+  priority:
+    qtype: score
+    instruction: 这条消息的处理优先级？
+    options: ["低：常规处理", "中：尽快处理", "高：立即处理"]
+model:
+  dropout: 0.1
+  head_dim: 64
+  n_embd: 192
+  n_head: 4
+  n_layer: 4
+  seq_len: 256
+tokenizer:
+  path: decision/tokenizer.json
+  type: hf_tokenizers
+training:
+  batch_size: 32
+  early_stopping_patience: 8
+  epochs: 20
+  eval_interval: 40
+  lr: 0.0003
+  ord_weight: 0.5
+  save_dir: decision/checkpoints
+  seed: 42
+  warmup_steps: 100
+  weight_decay: 0.1
+calibration:
+  t_max: 4.0
+  t_min: 0.25
+  t_points: 121
